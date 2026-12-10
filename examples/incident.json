@@ -1,0 +1,42 @@
+{
+  "schema": "cgroup-memory-reclaim-handoff-incident/1",
+  "description": "Deterministic hot-reload, stale membership, writeback double-count and unreclaimable-pressure scenario.",
+  "seed": 76620,
+  "virtual_tick_seconds": 0.1,
+  "ticks": 120,
+  "node": {
+    "total_pages": 6144,
+    "page_size_bytes": 4096,
+    "recovery_target_pages": 1536,
+    "swap_total_pages": 1024
+  },
+  "cgroups": [
+    {"id": "critical-api", "tier": "critical", "protected": true, "epoch": 1, "processes": [1001, 1002, 1003, 1004]},
+    {"id": "batch-job", "tier": "batch", "protected": false, "epoch": 1, "processes": [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008]},
+    {"id": "file-cache", "tier": "file_cache", "protected": false, "epoch": 1, "processes": [3001, 3002, 3003]},
+    {"id": "node-system", "tier": "system", "protected": true, "epoch": 1, "processes": [4001]}
+  ],
+  "timeline": [
+    {"tick": 1, "action": "submit_generation_scoped_reclaim_requests"},
+    {"tick": 2, "time_seconds": 0.2, "action": "config_reload_to_epoch_2", "cgroups": ["critical-api", "batch-job", "file-cache"]},
+    {"tick": 3, "time_seconds": 0.3, "action": "atomically_move_all_15_business_processes_to_epoch_2"},
+    {"tick": 4, "time_seconds": 0.4, "action": "reconcile_10_stale_membership_observations_and_1_unknown_pid"},
+    {"tick": 5, "time_seconds": 0.5, "action": "commit_448_page_migrations_to_epoch_2"},
+    {"tick": 12, "time_seconds": 1.2, "action": "node_reaches_recovery_target", "expected_recovery_seconds": 0.8},
+    {"tick": 20, "time_seconds": 2.0, "action": "reject_old_writeback_report_sent_to_new_generation"},
+    {"tick": 24, "time_seconds": 2.4, "action": "deny_oom_kill_for_protected_pid_1001"},
+    {"tick": 26, "time_seconds": 2.6, "action": "reject_duplicate_writeback_completion"}
+  ],
+  "required_outcome": {
+    "recovery_time_seconds_max": 10.0,
+    "throughput_ratio_min": 0.75,
+    "p99_ratio_max": 1.20,
+    "cross_group_reclaim_charges": 0,
+    "duplicate_billing_charges": 0,
+    "protected_service_oom_kills": 0,
+    "unreclaimable_retry_attempts_per_page_max": 1,
+    "metadata_bytes_hard_cap": 67108864,
+    "writeback_in_flight_hard_cap": 256,
+    "request_queue_hard_cap": 1024
+  }
+}

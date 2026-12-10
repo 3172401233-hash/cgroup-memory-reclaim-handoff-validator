@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cgroup-memory-reclaim-handoff-validator"
+version = "1.0.0"
+description = "Deterministic cgroup generation handoff, reclaim accounting and pressure acceptance validator"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+cgroup-reclaim-handoff = "cgroup_reclaim_handoff.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["cgroup_reclaim_handoff*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
